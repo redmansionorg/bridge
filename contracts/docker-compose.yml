@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  foundry:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rmc-contracts
+    volumes:
+      # Mount source code for live editing
+      - ./src:/app/src
+      - ./test:/app/test
+      - ./script:/app/script
+      # Persist build artifacts and dependencies
+      - foundry-cache:/app/cache
+      - foundry-out:/app/out
+      - foundry-lib:/app/lib
+    env_file:
+      - .env
+    environment:
+      - FOUNDRY_PROFILE=default
+    stdin_open: true
+    tty: true
+    networks:
+      - rmc-network
+
+  # Local Anvil node for development
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:latest
+    container_name: rmc-anvil
+    command: ["anvil", "--host", "0.0.0.0", "--chain-id", "31337"]
+    ports:
+      - "8545:8545"
+    networks:
+      - rmc-network
+
+volumes:
+  foundry-cache:
+  foundry-out:
+  foundry-lib:
+
+networks:
+  rmc-network:
+    driver: bridge

@@ -1,0 +1,156 @@
+"""
+单笔跨链存款记录 (Arbitrum → RMC)
+"""
+type Deposit @entity {
+  "唯一ID: txHash-logIndex"
+  id: ID!
+
+  "存款用户地址"
+  user: Bytes!
+
+  "存款金额 (USDC, 6 decimals) - net amount after fee"
+  amount: BigInt!
+
+  "手续费 (USDC, 6 decimals)"
+  fee: BigInt!
+
+  "唯一序号，用于防重放"
+  nonce: BigInt!
+
+  "Arbitrum 区块时间戳"
+  timestamp: BigInt!
+
+  "Arbitrum 区块号"
+  blockNumber: BigInt!
+
+  "Arbitrum 交易哈希"
+  txHash: Bytes!
+
+  "处理状态: PENDING, COMPLETED"
+  status: DepositStatus!
+
+  "处理完成时间"
+  processedAt: BigInt
+}
+
+enum DepositStatus {
+  PENDING
+  COMPLETED
+}
+
+"""
+单笔跨链提款记录 (RMC → Arbitrum)
+Triggered when USDR burned on RMC and USDC released from Vault
+"""
+type Withdrawal @entity {
+  "唯一ID: txHash-logIndex"
+  id: ID!
+
+  "提款用户地址 (recipient)"
+  user: Bytes!
+
+  "提款金额 (USDC, 6 decimals)"
+  amount: BigInt!
+
+  "RMC source transaction hash"
+  rmcTxHash: Bytes!
+
+  "RMC source nonce"
+  rmcNonce: BigInt!
+
+  "Arbitrum 区块时间戳"
+  timestamp: BigInt!
+
+  "Arbitrum 区块号"
+  blockNumber: BigInt!
+
+  "Arbitrum 交易哈希"
+  txHash: Bytes!
+}
+
+"""
+用户跨链统计
+"""
+type UserBridgeStats @entity {
+  "用户地址"
+  id: ID!
+
+  "总存款次数"
+  totalDeposits: Int!
+
+  "总存款金额"
+  totalDepositAmount: BigInt!
+
+  "总提款次数"
+  totalWithdrawals: Int!
+
+  "总提款金额"
+  totalWithdrawalAmount: BigInt!
+
+  "首次使用时间"
+  firstUsedAt: BigInt!
+
+  "最后使用时间"
+  lastUsedAt: BigInt!
+}
+
+"""
+全局跨链桥统计
+"""
+type BridgeGlobalStats @entity {
+  "固定ID: 'global'"
+  id: ID!
+
+  "总存款次数"
+  totalDeposits: Int!
+
+  "总存款金额 (USDC)"
+  totalDepositAmount: BigInt!
+
+  "总提款次数"
+  totalWithdrawals: Int!
+
+  "总提款金额 (USDC)"
+  totalWithdrawalAmount: BigInt!
+
+  "独立用户数"
+  uniqueUsers: Int!
+
+  "待处理存款数量"
+  pendingDeposits: Int!
+}
+
+"""
+每日统计快照
+"""
+type DailySnapshot @entity {
+  "日期字符串 YYYY-MM-DD"
+  id: ID!
+
+  "日期时间戳 (当天0点UTC)"
+  date: BigInt!
+
+  "当日存款次数"
+  depositCount: Int!
+
+  "当日存款金额 (USDC)"
+  depositAmount: BigInt!
+
+  "当日提款次数"
+  withdrawalCount: Int!
+
+  "当日提款金额 (USDC)"
+  withdrawalAmount: BigInt!
+
+  "当日独立用户数"
+  uniqueUsers: Int!
+
+  "当日活跃用户地址列表"
+  activeUsers: [Bytes!]!
+
+  "创建时间戳"
+  createdAt: BigInt!
+
+  "最后更新时间戳"
+  updatedAt: BigInt!
+}

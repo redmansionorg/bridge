@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Deposit task (Arbitrum -> RMC)
+model DepositTask {
+  id              String     @id @default(uuid())
+
+  // Source chain info (Arbitrum)
+  sourceTxHash    String     @unique
+  sourceBlock     BigInt
+  sourceTimestamp DateTime
+  nonce           BigInt     @unique
+
+  // User and amount
+  user            String
+  amount          BigInt     // USDC amount (6 decimals)
+  fee             BigInt     @default(0) // Fee deducted
+
+  // Target chain info (RMC)
+  targetTxHash    String?
+  targetBlock     BigInt?
+  targetTimestamp DateTime?
+
+  // Status
+  status          TaskStatus @default(PENDING)
+  confirmations   Int        @default(0)
+  retryCount      Int        @default(0)
+  lastError       String?
+
+  // Timestamps
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  processedAt     DateTime?
+  completedAt     DateTime?
+
+  @@index([status])
+  @@index([user])
+  @@index([createdAt])
+}
+
+// Withdrawal task (RMC -> Arbitrum)
+model WithdrawalTask {
+  id              String     @id @default(uuid())
+
+  // Source chain info (RMC)
+  sourceTxHash    String     @unique
+  sourceBlock     BigInt
+  sourceTimestamp DateTime
+  nonce           BigInt     @unique
+
+  // User and amount
+  user            String
+  amount          BigInt     // USDR amount (6 decimals)
+
+  // Target chain info (Arbitrum)
+  targetTxHash    String?
+  targetBlock     BigInt?
+  targetTimestamp DateTime?
+
+  // Status
+  status          TaskStatus @default(PENDING)
+  confirmations   Int        @default(0)
+  retryCount      Int        @default(0)
+  lastError       String?
+
+  // Timestamps
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  processedAt     DateTime?
+  completedAt     DateTime?
+
+  @@index([status])
+  @@index([user])
+  @@index([createdAt])
+}
+
+// Task status enum
+enum TaskStatus {
+  PENDING     // Just detected, waiting
+  CONFIRMING  // Waiting for block confirmations
+  READY       // Confirmed, ready to execute
+  EXECUTING   // Transaction sent
+  COMPLETED   // Successfully completed
+  FAILED      // Failed after max retries
+}
+
+// Processed nonces (anti-replay)
+model ProcessedNonce {
+  id        String   @id @default(uuid())
+  chain     String   // "arbitrum" | "rmc"
+  nonce     BigInt
+  txHash    String
+  createdAt DateTime @default(now())
+
+  @@unique([chain, nonce])
+}
+
+// Daily statistics
+model DailyStats {
+  id             String   @id @default(uuid())
+  date           DateTime @db.Date
+
+  // Deposit stats
+  depositCount   Int      @default(0)
+  depositAmount  BigInt   @default(0)
+
+  // Withdrawal stats
+  withdrawCount  Int      @default(0)
+  withdrawAmount BigInt   @default(0)
+
+  // Failed stats
+  failedCount    Int      @default(0)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([date])
+}
+
+// System configuration
+model SystemConfig {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// Block sync state
+model SyncState {
+  id              String   @id @default(uuid())
+  chain           String   @unique // "arbitrum" | "rmc"
+  lastSyncedBlock BigInt
+  updatedAt       DateTime @updatedAt
+}
+
+// Stats cache with TTL
+model StatsCache {
+  id        String   @id // e.g., "dashboard", "bridge-daily"
+  data      Json     // Cached aggregated data
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  expiresAt DateTime // TTL expiration time
+}

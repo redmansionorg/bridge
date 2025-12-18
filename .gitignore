@@ -1,0 +1,110 @@
+# ================================
+# RMC Bridge Monorepo - .gitignore
+# ================================
+
+# =========================
+# Environment Variables
+# =========================
+.env
+.env.local
+.env.*.local
+*.secret
+
+# =========================
+# Dependencies
+# =========================
+node_modules/
+.pnp
+.pnp.js
+.yarn/install-state.gz
+
+# =========================
+# Build Outputs
+# =========================
+# Next.js
+rmc-dapp/.next/
+rmc-dapp/out/
+rmc-dapp/build/
+
+# Foundry/Solidity
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# Subgraph
+subgraphs/build/
+subgraphs/generated/
+
+# Relayer
+relayer/dist/
+relayer/build/
+
+# =========================
+# IDE / Editor
+# =========================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# =========================
+# OS Generated
+# =========================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# =========================
+# Debug / Logs
+# =========================
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+*.log
+
+# =========================
+# Testing / Coverage
+# =========================
+coverage/
+*.lcov
+.nyc_output
+
+# =========================
+# TypeScript
+# =========================
+*.tsbuildinfo
+next-env.d.ts
+
+# =========================
+# Docker
+# =========================
+docker-compose.override.yml
+
+# =========================
+# Security / Keys
+# =========================
+*.pem
+*.key
+*.crt
+*.p12
+private-keys/
+secrets/
+.secrets/
+
+# =========================
+# Misc
+# =========================
+.vercel
+.cache
+.parcel-cache
+.turbo
+.claude/

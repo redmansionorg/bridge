@@ -1,0 +1,106 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# =========================
+# Dependencies
+# =========================
+/node_modules
+/.pnp
+.pnp.js
+.yarn/install-state.gz
+
+# =========================
+# Testing
+# =========================
+/coverage
+*.lcov
+.nyc_output
+
+# =========================
+# Next.js
+# =========================
+/.next/
+/out/
+next-env.d.ts
+
+# =========================
+# Production Build
+# =========================
+/build
+/dist
+
+# =========================
+# Environment Variables
+# =========================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env*.local
+
+# =========================
+# IDE / Editor
+# =========================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# =========================
+# OS Generated
+# =========================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*.lnk
+
+# =========================
+# Debug Logs
+# =========================
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# =========================
+# TypeScript
+# =========================
+*.tsbuildinfo
+
+# =========================
+# Docker
+# =========================
+docker-compose.override.yml
+
+# =========================
+# Misc
+# =========================
+*.pem
+*.key
+*.crt
+*.p12
+.vercel
+
+# =========================
+# Cache
+# =========================
+.cache
+.parcel-cache
+.turbo
+
+# =========================
+# Secrets (NEVER commit these)
+# =========================
+*.secret
+secrets/
+.secrets/
+private-keys/

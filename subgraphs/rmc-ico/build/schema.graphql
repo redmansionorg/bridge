@@ -1,0 +1,275 @@
+# ==================== ICO 相关 ====================
+
+"""
+投资记录
+"""
+type Investment @entity {
+  "唯一ID: txHash-logIndex"
+  id: ID!
+
+  "投资人地址"
+  investor: Bytes!
+
+  "投资金额 (USDC, 6 decimals)"
+  usdcAmount: BigInt!
+
+  "获得的 RMH 数量 (18 decimals)"
+  rmhAmount: BigInt!
+
+  "投资轮次: 1=A轮, 2=B轮"
+  round: Int!
+
+  "时间戳"
+  timestamp: BigInt!
+
+  "区块号"
+  blockNumber: BigInt!
+
+  "交易哈希"
+  txHash: Bytes!
+}
+
+"""
+投资人信息
+"""
+type Investor @entity {
+  "投资人地址"
+  id: ID!
+
+  "A轮投资额 (USDC)"
+  roundAAmount: BigInt!
+
+  "B轮投资额 (USDC)"
+  roundBAmount: BigInt!
+
+  "总投资额 (USDC)"
+  totalAmount: BigInt!
+
+  "获得的 RMH 总量"
+  totalRMH: BigInt!
+
+  "已领取的 RMH"
+  claimedRMH: BigInt!
+
+  "首次投资时间"
+  firstInvestAt: BigInt!
+
+  "最后投资时间"
+  lastInvestAt: BigInt!
+}
+
+"""
+融资轮次状态
+"""
+type Round @entity {
+  "轮次ID: 'roundA' 或 'roundB'"
+  id: ID!
+
+  "轮次编号: 1 或 2"
+  number: Int!
+
+  "目标金额 (USDC)"
+  target: BigInt!
+
+  "已募集金额 (USDC)"
+  raised: BigInt!
+
+  "投资人数量"
+  investorCount: Int!
+
+  "RMH 单价 (1 USDC = ? RMH)"
+  rate: BigInt!
+
+  "状态: INACTIVE, ACTIVE, ENDED, SETTLED"
+  status: RoundStatus!
+
+  "开始时间"
+  startedAt: BigInt
+
+  "结束时间"
+  endedAt: BigInt
+
+  "结算时间"
+  settledAt: BigInt
+}
+
+enum RoundStatus {
+  INACTIVE
+  ACTIVE
+  ENDED
+  SETTLED
+}
+
+"""
+ICO 全局统计
+"""
+type ICOGlobalStats @entity {
+  "固定ID: 'global'"
+  id: ID!
+
+  "总募集金额"
+  totalRaised: BigInt!
+
+  "总投资人数"
+  totalInvestors: Int!
+
+  "总分配 RMH"
+  totalRMHAllocated: BigInt!
+
+  "当前轮次"
+  currentRound: Int!
+}
+
+# ==================== RMH 代币相关 ====================
+
+"""
+RMH 持有人
+"""
+type RMHHolder @entity {
+  "持有人地址"
+  id: ID!
+
+  "当前余额"
+  balance: BigInt!
+
+  "锁仓中的余额 (Vesting)"
+  lockedBalance: BigInt!
+
+  "已领取的 Vesting 数量"
+  claimedAmount: BigInt!
+
+  "投票权重"
+  votingPower: BigInt!
+
+  "委托给谁"
+  delegateTo: Bytes
+
+  "首次持有时间"
+  firstHeldAt: BigInt!
+
+  "最后更新时间"
+  lastUpdatedAt: BigInt!
+}
+
+"""
+RMH 转账记录
+"""
+type RMHTransfer @entity {
+  "唯一ID: txHash-logIndex"
+  id: ID!
+
+  "发送方"
+  from: Bytes!
+
+  "接收方"
+  to: Bytes!
+
+  "金额"
+  amount: BigInt!
+
+  "时间戳"
+  timestamp: BigInt!
+
+  "交易哈希"
+  txHash: Bytes!
+}
+
+"""
+RMH 全局统计
+"""
+type RMHGlobalStats @entity {
+  "固定ID: 'global'"
+  id: ID!
+
+  "总供应量"
+  totalSupply: BigInt!
+
+  "流通量 (总供应 - 锁仓)"
+  circulatingSupply: BigInt!
+
+  "锁仓总量"
+  totalLocked: BigInt!
+
+  "持有人数量"
+  holderCount: Int!
+
+  "总转账次数"
+  transferCount: Int!
+}
+
+# ==================== Vesting 相关 ====================
+
+"""
+Vesting 领取记录
+"""
+type VestingClaim @entity {
+  "唯一ID: txHash-logIndex"
+  id: ID!
+
+  "受益人地址"
+  beneficiary: Bytes!
+
+  "领取金额"
+  amount: BigInt!
+
+  "Vesting 类型: INVESTOR, DEVELOPER, CREATOR, COMMUNITY, OPERATION, RESERVE"
+  vestingType: VestingType!
+
+  "时间戳"
+  timestamp: BigInt!
+
+  "交易哈希"
+  txHash: Bytes!
+}
+
+enum VestingType {
+  INVESTOR
+  DEVELOPER
+  CREATOR
+  COMMUNITY
+  OPERATION
+  RESERVE
+}
+
+"""
+Vesting 受益人
+"""
+type VestingBeneficiary @entity {
+  "唯一ID: address-vestingType"
+  id: ID!
+
+  "受益人地址"
+  beneficiary: Bytes!
+
+  "Vesting 类型"
+  vestingType: VestingType!
+
+  "总分配额度"
+  totalAmount: BigInt!
+
+  "已领取金额"
+  claimedAmount: BigInt!
+
+  "剩余可领取"
+  remainingAmount: BigInt!
+
+  "添加时间"
+  addedAt: BigInt!
+}
+
+"""
+Vesting 统计 (按类型)
+"""
+type VestingStats @entity {
+  "Vesting 类型"
+  id: ID!
+
+  "总分配额度"
+  totalAmount: BigInt!
+
+  "已释放金额"
+  releasedAmount: BigInt!
+
+  "受益人数量"
+  beneficiaryCount: Int!
+}
