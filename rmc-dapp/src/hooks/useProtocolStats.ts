@@ -3,11 +3,15 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 
 interface ProtocolStats {
-  // Treasury
+  // Treasury (60% ICO)
   treasuryUsdcBalance: bigint;
   treasuryUsdcBalanceFormatted: string;
 
-  // Vault
+  // Liquidity (40% ICO)
+  liquidityUsdcBalance: bigint;
+  liquidityUsdcBalanceFormatted: string;
+
+  // Vault (Bridge)
   vaultUsdcBalance: bigint;
   vaultUsdcBalanceFormatted: string;
 
@@ -36,6 +40,10 @@ interface UseProtocolStatsResult {
 
 interface ApiResponse {
   treasury: {
+    balance: string;
+    balanceFormatted: string;
+  };
+  liquidity: {
     balance: string;
     balanceFormatted: string;
   };
@@ -93,6 +101,8 @@ export function useProtocolStats(): UseProtocolStatsResult {
       const newStats: ProtocolStats = {
         treasuryUsdcBalance: BigInt(data.treasury.balance),
         treasuryUsdcBalanceFormatted: data.treasury.balanceFormatted,
+        liquidityUsdcBalance: BigInt(data.liquidity.balance),
+        liquidityUsdcBalanceFormatted: data.liquidity.balanceFormatted,
         vaultUsdcBalance: BigInt(data.vault.balance),
         vaultUsdcBalanceFormatted: data.vault.balanceFormatted,
         usdrTotalSupply: BigInt(data.usdr.totalSupply),

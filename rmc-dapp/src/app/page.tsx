@@ -181,10 +181,10 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Vault Balance */}
+          {/* Liquidity Balance */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Vault (Bridge)</CardTitle>
+              <CardTitle className="text-sm font-medium">Liquidity</CardTitle>
               <Vault className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -193,10 +193,10 @@ export default function DashboardPage() {
               ) : (
                 <>
                   <div className="text-2xl font-bold">
-                    ${protocolStats ? Number(protocolStats.vaultUsdcBalanceFormatted).toLocaleString(undefined, { maximumFractionDigits: 0 }) : "0"}
+                    ${protocolStats ? Number(protocolStats.liquidityUsdcBalanceFormatted).toLocaleString(undefined, { maximumFractionDigits: 0 }) : "0"}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    USDC Locked (40% ICO + Bridge)
+                    USDC for LP (40% ICO)
                   </p>
                 </>
               )}
@@ -240,7 +240,7 @@ export default function DashboardPage() {
                     {protocolStats ? protocolStats.vaultUtilization.toFixed(1) : "0"}%
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    USDR / Vault Balance
+                    USDR / Bridge Vault
                   </p>
                   <div className="mt-2 w-full bg-muted rounded-full h-2">
                     <div

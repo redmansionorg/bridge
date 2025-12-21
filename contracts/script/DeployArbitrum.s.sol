@@ -73,7 +73,7 @@ contract DeployArbitrum is Script {
         // vestings first with a mock, then redeploy with real RMH
 
         // Practical solution: Vestings take RMH as immutable, so we need to know it first
-        // Use vm.computeCreateAddress to predict RMH address
+        // Use computeCreateAddress to predict RMH address
 
         address deployer = vm.addr(deployerPrivateKey);
         uint256 nonce = vm.getNonce(deployer);
@@ -86,7 +86,7 @@ contract DeployArbitrum is Script {
         // Nonce 4: vault
         // Nonce 5: crowdDeposit
 
-        address predictedRmh = vm.computeCreateAddress(deployer, nonce + 3);
+        address predictedRmh = computeCreateAddress(deployer, nonce + 3);
 
         console.log("Predicted RMH address:", predictedRmh);
 

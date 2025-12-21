@@ -47,6 +47,9 @@ contract ArbUsdcVault is AccessControl, ReentrancyGuard, Pausable {
     uint256 public minBridgeFee;       // Minimum fee amount
     uint256 public collectedFees;      // Accumulated fees
 
+    // Bridge accounting (should match USDR.totalSupply() on RMC)
+    uint256 public totalBridgedAmount; // Net bridged = deposits - withdrawals
+
     // Withdrawal tracking (for reverse bridge: USDR burn -> USDC unlock)
     mapping(bytes32 => bool) public processedWithdrawals;
 
@@ -84,6 +87,7 @@ contract ArbUsdcVault is AccessControl, ReentrancyGuard, Pausable {
     event FeeConfigUpdated(uint256 feeRate, uint256 minFee);
     event RelayerConfigUpdated(uint256 required, uint256 total);
     event FeesWithdrawn(address indexed to, uint256 amount);
+    event ExcessWithdrawn(address indexed to, uint256 amount);
 
     // ==================== Errors ====================
     error InvalidUsdcAddress();
@@ -100,6 +104,7 @@ contract ArbUsdcVault is AccessControl, ReentrancyGuard, Pausable {
     error InsufficientFees(uint256 requested, uint256 available);
     error FeeRateTooHigh(uint256 rate);
     error RefundOnlyWhenPaused();
+    error NoExcessToWithdraw();
 
     // ==================== Constructor ====================
     constructor(address _usdc, address admin) {
@@ -159,6 +164,9 @@ contract ArbUsdcVault is AccessControl, ReentrancyGuard, Pausable {
             processed: false,
             refunded: false
         });
+
+        // Update bridge accounting
+        totalBridgedAmount += netAmount;
 
         emit Deposited(msg.sender, netAmount, nonce, block.timestamp, fee);
     }
@@ -240,7 +248,10 @@ contract ArbUsdcVault is AccessControl, ReentrancyGuard, Pausable {
         // 5. Mark as processed
         processedWithdrawals[withdrawalId] = true;
 
-        // 6. Transfer USDC
+        // 6. Update bridge accounting
+        totalBridgedAmount -= amount;
+
+        // 7. Transfer USDC
         usdc.safeTransfer(recipient, amount);
 
         emit WithdrawalProcessed(recipient, amount, rmcTxHash, rmcNonce);
@@ -264,6 +275,7 @@ contract ArbUsdcVault is AccessControl, ReentrancyGuard, Pausable {
         }
 
         processedWithdrawals[withdrawalId] = true;
+        totalBridgedAmount -= amount;
         usdc.safeTransfer(recipient, amount);
 
         emit WithdrawalProcessed(recipient, amount, rmcTxHash, rmcNonce);
@@ -329,6 +341,7 @@ contract ArbUsdcVault is AccessControl, ReentrancyGuard, Pausable {
         // Refund full amount (including fee) back to depositor
         uint256 refundAmount = dep.amount + dep.fee;
         collectedFees -= dep.fee;  // Return fee to user
+        totalBridgedAmount -= dep.amount;  // USDR was never minted
 
         usdc.safeTransfer(dep.depositor, refundAmount);
 
@@ -352,6 +365,7 @@ contract ArbUsdcVault is AccessControl, ReentrancyGuard, Pausable {
 
         uint256 refundAmount = dep.amount + dep.fee;
         collectedFees -= dep.fee;
+        totalBridgedAmount -= dep.amount;  // USDR was never minted
 
         usdc.safeTransfer(dep.depositor, refundAmount);
 
@@ -440,6 +454,30 @@ contract ArbUsdcVault is AccessControl, ReentrancyGuard, Pausable {
         usdc.safeTransfer(to, amount);
 
         emit FeesWithdrawn(to, amount);
+    }
+
+    /**
+     * @notice Withdraw excess USDC that exceeds totalBridgedAmount (for accidental deposits)
+     * @dev excess = vaultBalance - collectedFees - totalBridgedAmount
+     *      This ensures 1:1 collateral backing is always maintained
+     *      totalBridgedAmount should match USDR.totalSupply() on RMC chain
+     * @param to Recipient address
+     */
+    function withdrawExcess(address to) external onlyRole(ADMIN_ROLE) nonReentrant {
+        uint256 vaultBalance = usdc.balanceOf(address(this));
+
+        // Available for collateral = balance - fees
+        uint256 availableForCollateral = vaultBalance - collectedFees;
+
+        // Excess = available - what's needed for bridge backing
+        if (availableForCollateral <= totalBridgedAmount) {
+            revert NoExcessToWithdraw();
+        }
+
+        uint256 excess = availableForCollateral - totalBridgedAmount;
+        usdc.safeTransfer(to, excess);
+
+        emit ExcessWithdrawn(to, excess);
     }
 
     /**

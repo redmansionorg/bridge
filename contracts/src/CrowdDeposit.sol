@@ -14,14 +14,14 @@ import "@openzeppelin/contracts/utils/Pausable.sol";
  *
  * Key features:
  * - Two rounds: A round (1 USDC = 20 RMH) and B round (configurable rate)
- * - Fund split: 40% to ArbUsdcVault, 60% to Treasury
+ * - Fund split: 40% to Liquidity wallet, 60% to Treasury
  * - Per-round caps and per-user limits
  * - Whitelist support (optional)
  * - Integration with RMHInvestorVesting
  *
  * Flow:
  * 1. User deposits USDC
- * 2. 40% goes to ArbUsdcVault (cross-chain liquidity)
+ * 2. 40% goes to Liquidity wallet (for cross-chain bridge backing)
  * 3. 60% goes to Treasury (Safe multisig)
  * 4. RMH allocation recorded in InvestorVesting contract
  */
@@ -37,8 +37,8 @@ contract CrowdDeposit is AccessControl, ReentrancyGuard, Pausable {
 
     // ==================== State ====================
     IERC20 public immutable usdc;
-    address public vault;           // ArbUsdcVault address
-    address public treasury;        // Safe multisig
+    address public liquidity;       // Liquidity wallet (40% of ICO funds)
+    address public treasury;        // Treasury wallet (60% of ICO funds)
 
     // Current round
     Round public currentRound;
@@ -64,8 +64,8 @@ contract CrowdDeposit is AccessControl, ReentrancyGuard, Pausable {
     mapping(address => bool) public whitelisted;
 
     // Fund split (basis points)
-    uint256 public constant VAULT_SHARE_BPS = 4000;    // 40%
-    uint256 public constant TREASURY_SHARE_BPS = 6000; // 60%
+    uint256 public constant LIQUIDITY_SHARE_BPS = 4000;  // 40% to liquidity
+    uint256 public constant TREASURY_SHARE_BPS = 6000;   // 60% to treasury
 
     // Vesting contract reference
     address public investorVesting;
@@ -78,7 +78,7 @@ contract CrowdDeposit is AccessControl, ReentrancyGuard, Pausable {
         Round indexed round,
         uint256 usdcAmount,
         uint256 rmhAmount,
-        uint256 vaultAmount,
+        uint256 liquidityAmount,
         uint256 treasuryAmount
     );
     event WhitelistUpdated(address indexed user, bool status);
@@ -101,17 +101,17 @@ contract CrowdDeposit is AccessControl, ReentrancyGuard, Pausable {
     // ==================== Constructor ====================
     constructor(
         address _usdc,
-        address _vault,
+        address _liquidity,
         address _treasury,
         address admin
     ) {
         if (_usdc == address(0)) revert ZeroAddress();
-        if (_vault == address(0)) revert ZeroAddress();
+        if (_liquidity == address(0)) revert ZeroAddress();
         if (_treasury == address(0)) revert ZeroAddress();
         if (admin == address(0)) revert ZeroAddress();
 
         usdc = IERC20(_usdc);
-        vault = _vault;
+        liquidity = _liquidity;
         treasury = _treasury;
 
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
@@ -179,14 +179,14 @@ contract CrowdDeposit is AccessControl, ReentrancyGuard, Pausable {
         uint256 rmhAmount = (amount * config.rate) / 1e6;  // Adjust for USDC 6 decimals
 
         // Calculate fund split
-        uint256 vaultAmount = (amount * VAULT_SHARE_BPS) / 10000;
-        uint256 treasuryAmount = amount - vaultAmount;
+        uint256 liquidityAmount = (amount * LIQUIDITY_SHARE_BPS) / 10000;
+        uint256 treasuryAmount = amount - liquidityAmount;
 
         // Transfer USDC from user
         usdc.safeTransferFrom(msg.sender, address(this), amount);
 
         // Split funds
-        usdc.safeTransfer(vault, vaultAmount);
+        usdc.safeTransfer(liquidity, liquidityAmount);
         usdc.safeTransfer(treasury, treasuryAmount);
 
         // Update state
@@ -197,7 +197,7 @@ contract CrowdDeposit is AccessControl, ReentrancyGuard, Pausable {
         // Record allocation in vesting contract
         _recordVestingAllocation(msg.sender, rmhAmount);
 
-        emit Deposited(msg.sender, currentRound, amount, rmhAmount, vaultAmount, treasuryAmount);
+        emit Deposited(msg.sender, currentRound, amount, rmhAmount, liquidityAmount, treasuryAmount);
     }
 
     // ==================== Internal Functions ====================
@@ -354,11 +354,11 @@ contract CrowdDeposit is AccessControl, ReentrancyGuard, Pausable {
     }
 
     /**
-     * @notice Update vault address
+     * @notice Update liquidity wallet address
      */
-    function setVault(address _vault) external onlyRole(ADMIN_ROLE) {
-        if (_vault == address(0)) revert ZeroAddress();
-        vault = _vault;
+    function setLiquidity(address _liquidity) external onlyRole(ADMIN_ROLE) {
+        if (_liquidity == address(0)) revert ZeroAddress();
+        liquidity = _liquidity;
     }
 
     /**

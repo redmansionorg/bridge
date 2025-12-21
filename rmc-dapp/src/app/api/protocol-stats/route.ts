@@ -19,12 +19,13 @@ const arbSepolia = {
   rpcUrls: { default: { http: ["https://arb-sepolia.g.alchemy.com/v2/3IeBqh_MFLmKNBQDZYgW-"] } },
 } as const;
 
-// Contract addresses
-const USDC_ADDRESS = "0x16cc6de309789690c10431d8df6eb725d2effe71";
-const TREASURY_ADDRESS = "0xcf6a33b5ba426c3a5f009d15a1ade0abeb0949f6";
-const VAULT_ADDRESS = "0x241bab46ccd186eb71a3550a981462062e8d1938";
-const USDR_ADDRESS = "0x241bAb46ccD186Eb71a3550a981462062E8d1938";
-const CROWD_DEPOSIT_ADDRESS = "0xb346681834359635deee3d181ebf5933916fa27c";
+// Contract addresses (Deployed: 2024-12-20)
+const USDC_ADDRESS = "0x9Ea5828d71Bc6426867bc5046758351a6a16037f";
+const TREASURY_ADDRESS = "0xe9c0d932921e479e695e8b6fd93cb4d2872f2261";  // 金库地址
+const LIQUIDITY_ADDRESS = "0x8a68a3502a71333949f8c681a7208d20de6725db"; // 流动性钱包 (40%)
+const VAULT_ADDRESS = "0x759d1071de023e631c2f5f48a01bda6d8147d488";     // Bridge Vault (v2 with totalBridgedAmount)
+const USDR_ADDRESS = "0x883a580e1871238f30ff9eaffa4b5715cc1e5743";
+const CROWD_DEPOSIT_ADDRESS = "0x347218cc6abaebe9b40822625435414aec89630b";
 
 // ERC20 ABI
 const ERC20_ABI = [
@@ -83,15 +84,22 @@ export async function GET() {
     });
 
     // Fetch data in parallel
-    const [treasuryBalance, vaultBalance, usdrSupply, roundConfig, roundActive] = await Promise.all([
-      // Treasury USDC balance
+    const [treasuryBalance, liquidityBalance, vaultBalance, usdrSupply, roundConfig, roundActive] = await Promise.all([
+      // Treasury USDC balance (60% ICO)
       arbClient.readContract({
         address: USDC_ADDRESS,
         abi: ERC20_ABI,
         functionName: "balanceOf",
         args: [TREASURY_ADDRESS],
       }),
-      // Vault USDC balance
+      // Liquidity USDC balance (40% ICO)
+      arbClient.readContract({
+        address: USDC_ADDRESS,
+        abi: ERC20_ABI,
+        functionName: "balanceOf",
+        args: [LIQUIDITY_ADDRESS],
+      }),
+      // Vault USDC balance (Bridge)
       arbClient.readContract({
         address: USDC_ADDRESS,
         abi: ERC20_ABI,
@@ -136,6 +144,10 @@ export async function GET() {
       treasury: {
         balance: treasuryBalance.toString(),
         balanceFormatted: formatUnits(treasuryBalance, 6),
+      },
+      liquidity: {
+        balance: liquidityBalance.toString(),
+        balanceFormatted: formatUnits(liquidityBalance, 6),
       },
       vault: {
         balance: vaultBalance.toString(),

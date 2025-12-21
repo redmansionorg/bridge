@@ -173,14 +173,21 @@ export class ArbitrumListener {
         const currentBlock = await providers.getArbitrumBlockNumber();
 
         if (lastSyncedBlock !== null && currentBlock > Number(lastSyncedBlock)) {
-          const fromBlock = Number(lastSyncedBlock) + 1;
-          const events = await arbUsdcVault.queryDepositedEvents(fromBlock, currentBlock);
+          let fromBlock = Number(lastSyncedBlock) + 1;
 
-          for (const event of events) {
-            await this.handleDepositedEvent(event);
+          // Process in chunks to respect Alchemy free tier limit
+          while (fromBlock <= currentBlock && this.isRunning) {
+            const toBlock = Math.min(fromBlock + BLOCKS_PER_QUERY - 1, currentBlock);
+
+            const events = await arbUsdcVault.queryDepositedEvents(fromBlock, toBlock);
+
+            for (const event of events) {
+              await this.handleDepositedEvent(event);
+            }
+
+            await syncRepository.setLastSyncedBlock(CHAIN_NAME, BigInt(toBlock));
+            fromBlock = toBlock + 1;
           }
-
-          await syncRepository.setLastSyncedBlock(CHAIN_NAME, BigInt(currentBlock));
         }
       } catch (error) {
         logger.error({ error }, 'Error in polling loop');

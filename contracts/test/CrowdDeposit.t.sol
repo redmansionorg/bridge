@@ -420,13 +420,13 @@ contract CrowdDepositTest is Test {
 
     // ==================== Address Update Tests ====================
 
-    function test_SetVault() public {
-        address newVault = address(0x999);
+    function test_SetLiquidity() public {
+        address newLiquidity = address(0x999);
 
         vm.prank(admin);
-        crowdDeposit.setVault(newVault);
+        crowdDeposit.setLiquidity(newLiquidity);
 
-        assertEq(crowdDeposit.vault(), newVault);
+        assertEq(crowdDeposit.liquidity(), newLiquidity);
     }
 
     function test_SetTreasury() public {

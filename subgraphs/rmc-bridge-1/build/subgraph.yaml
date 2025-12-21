@@ -1,0 +1,31 @@
+specVersion: 0.0.5
+schema:
+  file: schema.graphql
+dataSources:
+  - kind: ethereum
+    name: ArbUsdcVault
+    network: arbitrum-sepolia
+    source:
+      address: "0x759d1071de023e631c2f5f48a01bda6d8147d488"
+      abi: ArbUsdcVault
+      startBlock: 226098366
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - Deposit
+        - Withdrawal
+        - UserBridgeStats
+        - BridgeGlobalStats
+      abis:
+        - name: ArbUsdcVault
+          file: ArbUsdcVault/abis/ArbUsdcVault.json
+      eventHandlers:
+        - event: Deposited(indexed address,uint256,indexed uint256,uint256,uint256)
+          handler: handleDeposited
+        - event: WithdrawalProcessed(indexed address,uint256,indexed bytes32,indexed uint256)
+          handler: handleWithdrawalProcessed
+        - event: DepositMarkedProcessed(indexed uint256)
+          handler: handleDepositMarkedProcessed
+      file: ArbUsdcVault/ArbUsdcVault.wasm

@@ -8,18 +8,33 @@ optimizer_runs = 200
 via_ir = false
 evm_version = "cancun"
 
-# RMC chain profile (BSC fork - uses Paris EVM, no PUSH0)
+# ============================================================================
+# RMC Chain Profile (Chain ID: 192)
+# ============================================================================
+# RMC 是 BSC 兼容链，必须使用以下配置：
+#   - EVM Version: paris (不支持 cancun 的 PUSH0 操作码)
+#   - Solidity: 0.8.20 (不能用 0.8.26)
+#   - Gas: Legacy (不支持 EIP-1559)
+#
+# 使用方法:
+#   编译: FOUNDRY_PROFILE=rmc forge build
+#   部署: cast send --rpc-url https://redmansion.io/srpc --legacy ...
+#   验证: FOUNDRY_PROFILE=rmc forge verify-contract ... --verifier-url https://redmansion.io/api
+#
+# 区块浏览器: https://redmansion.io
+# 验证 API:   https://redmansion.io/api (Etherscan 兼容)
+# ============================================================================
 [profile.rmc]
 src = "src-rmc"
 script = "src-rmc"
 test = "src-rmc"
 out = "out-rmc"
 libs = ["lib"]
-solc = "0.8.20"
+solc = "0.8.20"          # 必须用 0.8.20，不能用 0.8.26
 optimizer = true
 optimizer_runs = 200
 via_ir = false
-evm_version = "paris"
+evm_version = "paris"    # 必须用 paris，不能用 cancun (PUSH0 不支持)
 
 # Testing
 fuzz = { runs = 256, max_test_rejects = 65536 }
@@ -41,13 +56,17 @@ quote_style = "double"
 number_underscore = "thousands"
 
 # Etherscan verification (add API keys as env vars)
+# 验证链接:
+#   - Arbitrum Sepolia: https://sepolia.arbiscan.io/address/<addr>#code
+#   - RMC Chain:        https://redmansion.io/address/<addr>
 [etherscan]
 arbitrum = { key = "${ARBISCAN_API_KEY}", url = "https://api.arbiscan.io/api" }
 arbitrum_sepolia = { key = "${ARBISCAN_API_KEY}", url = "https://api-sepolia.arbiscan.io/api" }
+rmc = { key = "rmc", chain = 192, url = "https://redmansion.io/api" }  # RMC Chain 区块浏览器
 
-# RPC endpoints (add as env vars)
+# RPC endpoints
+# RMC Chain 默认 RPC: https://redmansion.io/srpc
 [rpc_endpoints]
 arbitrum = "${ARBITRUM_RPC_URL}"
 arbitrum_sepolia = "${ARBITRUM_SEPOLIA_RPC_URL}"
-rmc = "${RMC_RPC_URL}"
-rmc_testnet = "${RMC_TESTNET_RPC_URL}"
+rmc = "https://redmansion.io/srpc"

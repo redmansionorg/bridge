@@ -1,0 +1,108 @@
+specVersion: 0.0.5
+schema:
+  file: ./schema.graphql
+dataSources:
+  - kind: ethereum
+    name: CrowdDeposit
+    network: arbitrum-sepolia
+    source:
+      address: "0x347218cc6abaebe9b40822625435414aec89630b"
+      abi: CrowdDeposit
+      startBlock: 226111774
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - Investment
+        - Investor
+        - Round
+        - ICOGlobalStats
+      abis:
+        - name: CrowdDeposit
+          file: ./abis/CrowdDeposit.json
+      eventHandlers:
+        - event: Deposited(indexed address,indexed uint8,uint256,uint256,uint256,uint256)
+          handler: handleDeposited
+        - event: RoundStarted(indexed uint8,uint256,uint256)
+          handler: handleRoundStarted
+        - event: RoundEnded(indexed uint8,uint256)
+          handler: handleRoundEnded
+      file: ./src/crowd-deposit.ts
+
+  - kind: ethereum
+    name: RMH
+    network: arbitrum-sepolia
+    source:
+      address: "0x441d600FEAc35Ea348c49780378D971486Aba12c"
+      abi: RMH
+      startBlock: 225820681
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - RMHHolder
+        - RMHTransfer
+        - RMHGlobalStats
+      abis:
+        - name: RMH
+          file: ./abis/RMH.json
+      eventHandlers:
+        - event: Transfer(indexed address,indexed address,uint256)
+          handler: handleRMHTransfer
+        - event: DelegateChanged(indexed address,indexed address,indexed address)
+          handler: handleDelegateChanged
+        - event: DelegateVotesChanged(indexed address,uint256,uint256)
+          handler: handleDelegateVotesChanged
+      file: ./src/rmh.ts
+
+  - kind: ethereum
+    name: RMHInvestorVesting
+    network: arbitrum-sepolia
+    source:
+      address: "0x1422Dd5Ba94f1104eae994577eAb60bd60079861"
+      abi: RMHInvestorVesting
+      startBlock: 225820681
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - VestingClaim
+        - VestingBeneficiary
+        - VestingStats
+      abis:
+        - name: RMHInvestorVesting
+          file: ./abis/RMHInvestorVesting.json
+      eventHandlers:
+        - event: AllocationSet(indexed address,uint256)
+          handler: handleAllocationSet
+        - event: AllocationIncreased(indexed address,uint256,uint256)
+          handler: handleAllocationIncreased
+        - event: Claimed(indexed address,uint256)
+          handler: handleInvestorClaimed
+      file: ./src/vesting.ts
+
+  - kind: ethereum
+    name: RMHTeamVesting
+    network: arbitrum-sepolia
+    source:
+      address: "0x27C5202F132CaCd381d95d36e063A9284965112e"
+      abi: RMHTeamVesting
+      startBlock: 225820681
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - VestingClaim
+        - VestingBeneficiary
+        - VestingStats
+      abis:
+        - name: RMHTeamVesting
+          file: ./abis/RMHTeamVesting.json
+      eventHandlers:
+        - event: Claimed(indexed address,uint256)
+          handler: handleTeamClaimed
+      file: ./src/vesting.ts
