@@ -805,6 +805,269 @@ RELAYER_PRIVATE_KEY="0x<Relayer专用热钱包私钥>"
 
 ---
 
+## 权限配置检查清单
+
+### ⚠️ 重要：每次部署后必须验证的权限
+
+在测试过程中发现，权限配置不完整会导致功能失败。以下是必须验证的权限：
+
+#### Arbitrum Sepolia 合约
+
+| 合约 | 权限 | 被授权者 | 验证命令 |
+|------|------|----------|----------|
+| ArbUsdcVault | RELAYER_ROLE | Relayer 地址 | `cast call $VAULT "hasRole(bytes32,address)(bool)" $(cast keccak "RELAYER_ROLE") $RELAYER` |
+| RMHInvestorVesting (A轮) | ALLOCATOR_ROLE | CrowdDeposit | `cast call $A_VESTING "allocator()(address)"` |
+| RMHInvestorVesting (B轮) | ALLOCATOR_ROLE | CrowdDeposit | `cast call $B_VESTING "allocator()(address)"` |
+| CrowdDeposit | investorVesting | A轮 Vesting | `cast call $CROWD_DEPOSIT "investorVesting()(address)"` |
+
+#### RMC Chain 合约
+
+| 合约 | 权限 | 被授权者 | 验证命令 |
+|------|------|----------|----------|
+| USDR | RELAYER_ROLE | Relayer 地址 | `cast call $USDR "hasRole(bytes32,address)(bool)" $(cast keccak "RELAYER_ROLE") $RELAYER --rpc-url $RMC_RPC` |
+
+### 手动授权命令 (如果自动部署未执行)
+
+```bash
+# 加载环境变量
+source /home/ubuntu/workshop/contracts/.env
+
+# Arbitrum Sepolia RPC
+ARB_RPC="https://arb-sepolia.g.alchemy.com/v2/3IeBqh_MFLmKNBQDZYgW-"
+
+# 1. 给 CrowdDeposit 授权 ALLOCATOR_ROLE (在 InvestorVesting 上)
+~/.foundry/bin/cast send $INVESTOR_VESTING \
+  "setAllocator(address)" $CROWD_DEPOSIT \
+  --private-key $PRIVATE_KEY \
+  --rpc-url $ARB_RPC
+
+# 2. 给 Relayer 授权 RELAYER_ROLE (在 Vault 上)
+~/.foundry/bin/cast send $VAULT \
+  "addRelayer(address)" $RELAYER_ADDRESS \
+  --private-key $PRIVATE_KEY \
+  --rpc-url $ARB_RPC
+
+# 3. 给 Relayer 授权 RELAYER_ROLE (在 USDR 上)
+~/.foundry/bin/cast send $USDR \
+  "addRelayer(address)" $RELAYER_ADDRESS \
+  --private-key $PRIVATE_KEY \
+  --rpc-url $RMC_RPC \
+  --legacy
+```
+
+---
+
+## Relayer 重新部署配置
+
+### ⚠️ 重要：合约重新部署后必须重置 Relayer 数据库
+
+当合约被重新部署时，合约的 nonce 会从 0 重新开始。但 Relayer 数据库中可能保留了旧合约的处理记录，导致新的交易被跳过。
+
+### 问题症状
+
+1. Bridge 存款成功，但 USDR 没有铸造
+2. Relayer 日志显示 "Already processed" 或静默跳过
+3. 数据库中存在与新合约 nonce 冲突的记录
+
+### 解决方案：重置 Relayer 数据库
+
+```bash
+cd /home/ubuntu/workshop/relayer
+
+# 1. 连接到数据库
+sudo docker exec -it relayer-db-1 psql -U relayer -d rmc_relayer
+
+# 2. 查看当前已处理的 nonce
+SELECT * FROM "ProcessedNonce" WHERE chain = 'arbitrum';
+
+# 3. 清除旧的 nonce 记录
+DELETE FROM "ProcessedNonce" WHERE chain = 'arbitrum';
+
+# 4. 重置同步状态到新合约的部署区块
+-- 获取新合约的部署区块号后更新
+UPDATE "SyncState" SET "lastProcessedBlock" = <新部署区块号> WHERE chain = 'arbitrum';
+
+# 5. 退出数据库
+\q
+
+# 6. 重启 Relayer 服务
+sudo docker-compose restart relayer
+```
+
+### 获取新合约部署区块号
+
+```bash
+# 从 broadcast 文件获取
+cat /home/ubuntu/workshop/contracts/broadcast/DeployTestnet.s.sol/421614/run-latest.json | jq '.receipts[0].blockNumber'
+
+# 或者从 Arbiscan 查询
+# https://sepolia.arbiscan.io/address/<合约地址>
+```
+
+### 完整的 Relayer 重置脚本
+
+```bash
+#!/bin/bash
+# reset-relayer.sh
+
+set -e
+
+echo "=== 重置 Relayer 数据库 ==="
+
+# 获取新的部署区块号 (需要先部署合约)
+DEPLOY_BLOCK=$(cat /home/ubuntu/workshop/contracts/broadcast/DeployTestnet.s.sol/421614/run-latest.json | jq -r '.receipts[0].blockNumber')
+DEPLOY_BLOCK_DEC=$((16#${DEPLOY_BLOCK#0x}))
+
+echo "新合约部署区块: $DEPLOY_BLOCK_DEC"
+
+# 执行数据库重置
+sudo docker exec relayer-db-1 psql -U relayer -d rmc_relayer -c "
+  DELETE FROM \"ProcessedNonce\" WHERE chain = 'arbitrum';
+  DELETE FROM \"ProcessedNonce\" WHERE chain = 'rmc';
+  UPDATE \"SyncState\" SET \"lastProcessedBlock\" = $DEPLOY_BLOCK_DEC WHERE chain = 'arbitrum';
+"
+
+echo "=== 重启 Relayer ==="
+cd /home/ubuntu/workshop/relayer
+sudo docker-compose restart relayer
+
+echo "=== 完成 ==="
+echo "请等待几秒后检查 Relayer 日志: sudo docker-compose logs -f relayer"
+```
+
+---
+
+## 常见问题排查
+
+### 问题 1: ICO 投资失败 - "Vesting allocation failed"
+
+**原因**: CrowdDeposit 合约没有 ALLOCATOR_ROLE 权限调用 InvestorVesting 合约
+
+**解决方案**:
+```bash
+~/.foundry/bin/cast send $INVESTOR_VESTING \
+  "setAllocator(address)" $CROWD_DEPOSIT \
+  --private-key $PRIVATE_KEY \
+  --rpc-url $ARB_RPC
+```
+
+### 问题 2: Bridge 存款成功但 USDR 未铸造
+
+**可能原因**:
+1. Relayer 数据库中有旧的 nonce 记录
+2. Relayer 没有 RELAYER_ROLE 权限
+3. Relayer 监听的是旧合约地址
+
+**解决方案**:
+1. 重置 Relayer 数据库 (见上方)
+2. 检查 USDR 合约的 Relayer 权限
+3. 更新 `relayer/.env` 中的合约地址并重启
+
+### 问题 3: Relayer 健康检查失败
+
+**原因**: Relayer 配置的合约地址与部署的不匹配
+
+**解决方案**:
+```bash
+# 检查 Relayer 配置
+cat /home/ubuntu/workshop/relayer/.env | grep -E "(VAULT|USDR)"
+
+# 确保地址匹配当前部署的合约
+# 更新后重启
+cd /home/ubuntu/workshop/relayer
+sudo docker-compose restart
+```
+
+### 问题 4: DApp 显示错误数据
+
+**原因**: DApp 配置的合约地址未更新
+
+**解决方案**:
+1. 更新 `rmc-dapp/src/lib/constants/contracts.ts`
+2. 更新 `rmc-dapp/src/app/api/protocol-stats/route.ts`
+3. 重新构建并重启 DApp
+
+```bash
+cd /home/ubuntu/workshop/rmc-dapp
+sudo docker-compose build --no-cache
+sudo docker-compose up -d
+```
+
+---
+
+## 部署后验证脚本
+
+创建验证脚本确保所有配置正确：
+
+```bash
+#!/bin/bash
+# verify-deployment.sh
+
+source /home/ubuntu/workshop/contracts/.env
+
+ARB_RPC="https://arb-sepolia.g.alchemy.com/v2/3IeBqh_MFLmKNBQDZYgW-"
+RMC_RPC="https://redmansion.io/srpc"
+
+echo "=== 部署验证 ==="
+
+echo ""
+echo "1. 检查 CrowdDeposit 的 InvestorVesting 配置"
+VESTING=$(~/.foundry/bin/cast call $CROWD_DEPOSIT "investorVesting()(address)" --rpc-url $ARB_RPC)
+echo "   investorVesting: $VESTING"
+if [ "$VESTING" = "$INVESTOR_VESTING" ]; then
+  echo "   ✅ 正确"
+else
+  echo "   ❌ 错误! 期望: $INVESTOR_VESTING"
+fi
+
+echo ""
+echo "2. 检查 InvestorVesting 的 Allocator 配置"
+ALLOCATOR=$(~/.foundry/bin/cast call $INVESTOR_VESTING "allocator()(address)" --rpc-url $ARB_RPC)
+echo "   allocator: $ALLOCATOR"
+if [ "${ALLOCATOR,,}" = "${CROWD_DEPOSIT,,}" ]; then
+  echo "   ✅ 正确"
+else
+  echo "   ❌ 错误! 期望: $CROWD_DEPOSIT"
+fi
+
+echo ""
+echo "3. 检查 Vault 的 Relayer 权限"
+RELAYER_ROLE=$(~/.foundry/bin/cast keccak "RELAYER_ROLE")
+HAS_ROLE=$(~/.foundry/bin/cast call $VAULT "hasRole(bytes32,address)(bool)" $RELAYER_ROLE $RELAYER_ADDRESS --rpc-url $ARB_RPC)
+echo "   Relayer has RELAYER_ROLE: $HAS_ROLE"
+if [ "$HAS_ROLE" = "true" ]; then
+  echo "   ✅ 正确"
+else
+  echo "   ❌ 错误! 需要添加 Relayer 权限"
+fi
+
+echo ""
+echo "4. 检查 USDR 的 Relayer 权限 (RMC Chain)"
+HAS_ROLE_RMC=$(~/.foundry/bin/cast call $USDR "hasRole(bytes32,address)(bool)" $RELAYER_ROLE $RELAYER_ADDRESS --rpc-url $RMC_RPC)
+echo "   Relayer has RELAYER_ROLE: $HAS_ROLE_RMC"
+if [ "$HAS_ROLE_RMC" = "true" ]; then
+  echo "   ✅ 正确"
+else
+  echo "   ❌ 错误! 需要添加 Relayer 权限"
+fi
+
+echo ""
+echo "5. 检查 Relayer 服务状态"
+cd /home/ubuntu/workshop/relayer
+HEALTH=$(curl -s http://localhost:3031/health | jq -r '.status')
+echo "   Relayer status: $HEALTH"
+if [ "$HEALTH" = "healthy" ]; then
+  echo "   ✅ 正确"
+else
+  echo "   ❌ 错误! Relayer 不健康"
+fi
+
+echo ""
+echo "=== 验证完成 ==="
+```
+
+---
+
 ## 注意事项
 
 1. **RMC Chain 特殊性**：使用 Paris EVM (无 PUSH0)，需要 `--legacy` 标志
@@ -813,3 +1076,5 @@ RELAYER_PRIVATE_KEY="0x<Relayer专用热钱包私钥>"
 4. **私钥安全**：正式环境切勿在代码中暴露私钥，使用 AWS Secrets Manager 或类似服务
 5. **Gas 费用**：确保各钱包有足够 Gas
 6. **角色分离**：正式环境务必分离 Admin 和 Relayer 角色，遵循最小权限原则
+7. **Relayer 数据库**：每次重新部署合约后，必须重置 Relayer 数据库中的 ProcessedNonce 记录
+8. **权限验证**：部署后务必运行验证脚本，确保所有权限配置正确

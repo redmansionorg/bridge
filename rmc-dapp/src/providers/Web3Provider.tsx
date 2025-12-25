@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { RainbowKitProvider, darkTheme, lightTheme } from "@rainbow-me/rainbowkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
@@ -22,9 +23,15 @@ const rainbowKitThemeConfig = {
 
 export function Web3Provider({ children }: Web3ProviderProps) {
   const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
 
-  // Use dark theme as default during SSR, then switch based on resolved theme
-  const currentTheme = resolvedTheme === "light"
+  // Wait for mount to avoid hydration mismatch
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Use dark theme as default during SSR, switch based on resolved theme after mount
+  const currentTheme = mounted && resolvedTheme === "light"
     ? lightTheme(rainbowKitThemeConfig)
     : darkTheme(rainbowKitThemeConfig);
 

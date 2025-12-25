@@ -157,8 +157,30 @@ export default function DashboardPage() {
           </Card>
         </div>
 
-        {/* Protocol Stats - Treasury, Vault, USDR */}
+        {/* Protocol Stats - USDR, Treasury, Liquidity, Collateral */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {/* USDR Circulating Supply */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">USDR Supply</CardTitle>
+              <CircleDollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              ) : (
+                <>
+                  <div className="text-2xl font-bold">
+                    {protocolStats ? Number(protocolStats.usdrTotalSupplyFormatted).toLocaleString(undefined, { maximumFractionDigits: 0 }) : "0"}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Total USDR on RMC Chain
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Treasury Balance */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -197,28 +219,6 @@ export default function DashboardPage() {
                   </div>
                   <p className="text-xs text-muted-foreground">
                     USDC for LP (40% ICO)
-                  </p>
-                </>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* USDR Circulating Supply */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">USDR Supply</CardTitle>
-              <CircleDollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              ) : (
-                <>
-                  <div className="text-2xl font-bold">
-                    {protocolStats ? Number(protocolStats.usdrTotalSupplyFormatted).toLocaleString(undefined, { maximumFractionDigits: 0 }) : "0"}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Total USDR on RMC Chain
                   </p>
                 </>
               )}
