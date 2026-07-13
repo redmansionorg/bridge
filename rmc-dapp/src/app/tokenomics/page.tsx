@@ -20,7 +20,7 @@ import {
 const CHART_DATA = [
   { name: "A轮 ICO", value: 20, color: "#3b82f6" },
   { name: "B轮 ICO", value: 20, color: "#8b5cf6" },
-  { name: "技术团队", value: 20, color: "#ec4899" },
+  { name: "核心团队", value: 20, color: "#ec4899" },
   { name: "创作激励", value: 10, color: "#f97316" },
   { name: "运营发展", value: 10, color: "#eab308" },
   { name: "社群建设", value: 10, color: "#22c55e" },
@@ -33,7 +33,7 @@ const TOKEN_DISTRIBUTION = [
     name: "A轮 ICO",
     nameEn: "Round A ICO",
     value: 20,
-    amount: "200,000,000",
+    amount: "20,000,000",
     color: "#3b82f6",
     type: "Release",
     icon: Coins,
@@ -46,7 +46,7 @@ const TOKEN_DISTRIBUTION = [
     name: "B轮 ICO",
     nameEn: "Round B ICO",
     value: 20,
-    amount: "200,000,000",
+    amount: "20,000,000",
     color: "#8b5cf6",
     type: "Release",
     icon: Coins,
@@ -56,14 +56,14 @@ const TOKEN_DISTRIBUTION = [
     unlockSchedule: "投资后立即100%释放",
   },
   {
-    name: "技术团队",
+    name: "核心团队",
     nameEn: "Tech Team",
     value: 20,
-    amount: "200,000,000",
+    amount: "20,000,000",
     color: "#ec4899",
     type: "Cliff+Vesting",
     icon: Building2,
-    description: "核心技术团队激励",
+    description: "核心核心团队激励",
     cliff: "12个月",
     vesting: "36个月线性释放",
     unlockSchedule: "12个月锁定后，36个月内线性释放",
@@ -72,7 +72,7 @@ const TOKEN_DISTRIBUTION = [
     name: "创作激励",
     nameEn: "Creator Rewards",
     value: 10,
-    amount: "100,000,000",
+    amount: "10,000,000",
     color: "#f97316",
     type: "Cliff+Vesting",
     icon: Sparkles,
@@ -85,7 +85,7 @@ const TOKEN_DISTRIBUTION = [
     name: "运营发展",
     nameEn: "Operations",
     value: 10,
-    amount: "100,000,000",
+    amount: "10,000,000",
     color: "#eab308",
     type: "Cliff+Vesting",
     icon: TrendingUp,
@@ -98,7 +98,7 @@ const TOKEN_DISTRIBUTION = [
     name: "社群建设",
     nameEn: "Community",
     value: 10,
-    amount: "100,000,000",
+    amount: "10,000,000",
     color: "#22c55e",
     type: "Cliff+Vesting",
     icon: Users,
@@ -111,7 +111,7 @@ const TOKEN_DISTRIBUTION = [
     name: "生态储备",
     nameEn: "Ecosystem Reserve",
     value: 10,
-    amount: "100,000,000",
+    amount: "10,000,000",
     color: "#64748b",
     type: "Lock",
     icon: Shield,
@@ -122,7 +122,7 @@ const TOKEN_DISTRIBUTION = [
   },
 ];
 
-const TOTAL_SUPPLY = "1,000,000,000";
+const TOTAL_SUPPLY = "100,000,000";
 
 export default function TokenomicsPage() {
   return (
@@ -162,7 +162,7 @@ export default function TokenomicsPage() {
             <CardContent>
               <div className="text-2xl font-bold">40%</div>
               <p className="text-xs text-muted-foreground">
-                400,000,000 RMH (A轮 + B轮)
+                40,000,000 RMH (A轮 + B轮)
               </p>
             </CardContent>
           </Card>
@@ -193,7 +193,7 @@ export default function TokenomicsPage() {
               <div className="flex-shrink-0">
                 <DonutChart
                   data={CHART_DATA}
-                  centerValue="1B"
+                  centerValue="100M"
                   centerLabel="RMH"
                   size={280}
                 />

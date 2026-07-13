@@ -10,14 +10,14 @@ import Link from "next/link";
 const TOKEN_DISTRIBUTION = [
   { name: "A轮 ICO", value: 20, color: "#3b82f6", description: "Release" },
   { name: "B轮 ICO", value: 20, color: "#8b5cf6", description: "Release" },
-  { name: "技术团队", value: 20, color: "#ec4899", description: "Cliff+Vesting" },
+  { name: "核心团队", value: 20, color: "#ec4899", description: "Cliff+Vesting" },
   { name: "创作激励", value: 10, color: "#f97316", description: "Cliff+Vesting" },
   { name: "运营发展", value: 10, color: "#eab308", description: "Cliff+Vesting" },
   { name: "社群建设", value: 10, color: "#22c55e", description: "Cliff+Vesting" },
   { name: "生态储备", value: 10, color: "#64748b", description: "Lock" },
 ];
 
-const TOTAL_SUPPLY = "1,000,000,000";
+const TOTAL_SUPPLY = "100,000,000";
 
 export function TokenomicsCard() {
   return (
@@ -39,7 +39,7 @@ export function TokenomicsCard() {
           <div className="flex-shrink-0">
             <DonutChart
               data={TOKEN_DISTRIBUTION}
-              centerValue="1B"
+              centerValue="100M"
               centerLabel="RMH"
               size={200}
             />
